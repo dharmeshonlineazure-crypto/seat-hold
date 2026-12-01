@@ -1,0 +1,144 @@
+@SeatHold.Api_HostAddress = http://localhost:5158
+
+# Start the API first: dotnet run --project src/SeatHold.Api
+# Send these from the top. A named request stores its JSON so a later request can use the hold id.
+# Delete src/SeatHold.Api/seathold.db and start again when you want all 500 seats free.
+# Expiry, a sold-out event, and many people at once are in tests/SeatHold.Tests. They need a movable clock or parallel calls, which this file cannot do while the API is using the real five-minute clock.
+
+### Counts before anyone takes a seat
+GET {{SeatHold.Api_HostAddress}}/events/current
+Accept: application/json
+
+###
+
+# @name holdAda
+# Positive: one person holds the lowest free seat
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+  "personId": "ada"
+}
+
+###
+
+@adaHoldId = {{holdAda.response.body.$.holdId}}
+
+# Positive: that person confirms the hold
+POST {{SeatHold.Api_HostAddress}}/holds/{{adaHoldId}}/confirm
+Content-Type: application/json
+
+{
+  "personId": "ada"
+}
+
+###
+
+# Positive: confirming again returns the same seat
+POST {{SeatHold.Api_HostAddress}}/holds/{{adaHoldId}}/confirm
+Content-Type: application/json
+
+{
+  "personId": "ada"
+}
+
+###
+
+# Negative: the same person cannot hold a second seat
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+  "personId": "ada"
+}
+
+###
+
+# Negative: a blank person id
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+  "personId": " "
+}
+
+###
+
+# Negative: a missing person id
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+}
+
+###
+
+# Negative: a person id longer than 64 characters
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+  "personId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+
+###
+
+# Negative: confirm a hold that does not exist
+POST {{SeatHold.Api_HostAddress}}/holds/00000000-0000-0000-0000-000000000000/confirm
+Content-Type: application/json
+
+{
+  "personId": "ada"
+}
+
+###
+
+# @name holdBea
+# Edge: spaces are trimmed, so this person is stored as bea
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+  "personId": "  bea  "
+}
+
+###
+
+@beaHoldId = {{holdBea.response.body.$.holdId}}
+
+# Edge: confirm with the trimmed id
+POST {{SeatHold.Api_HostAddress}}/holds/{{beaHoldId}}/confirm
+Content-Type: application/json
+
+{
+  "personId": "bea"
+}
+
+###
+
+# @name holdQuoted
+# Edge: a quote in the person id is stored as data
+POST {{SeatHold.Api_HostAddress}}/holds
+Content-Type: application/json
+
+{
+  "personId": "x' OR '1'='1"
+}
+
+###
+
+@quotedHoldId = {{holdQuoted.response.body.$.holdId}}
+
+# Negative: another person cannot confirm that hold
+POST {{SeatHold.Api_HostAddress}}/holds/{{quotedHoldId}}/confirm
+Content-Type: application/json
+
+{
+  "personId": "intruder"
+}
+
+###
+
+# Counts after the calls above. Confirmed seats stay confirmed.
+GET {{SeatHold.Api_HostAddress}}/events/current
+Accept: application/json

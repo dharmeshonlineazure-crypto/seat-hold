@@ -7,7 +7,9 @@ dotnet test
 dotnet run --project src/SeatHold.Api
 ```
 
-The API listens on `http://localhost:5158`.
+The API listens on `http://localhost:5158`. Open [src/SeatHold.Api/SeatHold.Api.http](src/SeatHold.Api/SeatHold.Api.http) in Visual Studio and send the requests from the top. That file walks the positive, negative, and edge calls a running API can answer. Expiry, a full event, and many people at once stay in `dotnet test`, because those need a clock you can move or calls sent at the same time.
+
+The first run creates `src/SeatHold.Api/seathold.db`. That file is this machine's seats, so it is not in git. Delete it when you want the event to open with 500 free seats again.
 
 | Call | What it does |
 | --- | --- |
