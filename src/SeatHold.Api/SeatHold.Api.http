@@ -1,18 +1,18 @@
 @SeatHold.Api_HostAddress = http://localhost:5158
 
-# Start the API first: dotnet run --project src/SeatHold.Api
-# Send these from the top. A named request stores its JSON so a later request can use the hold id.
-# Delete src/SeatHold.Api/seathold.db and start again when you want all 500 seats free.
-# Expiry, a sold-out event, and many people at once are in tests/SeatHold.Tests. They need a movable clock or parallel calls, which this file cannot do while the API is using the real five-minute clock.
+# Start SeatHold.Api first. It listens on http://localhost:5158.
+# Click Send request above one request at a time, in the order below.
+# A confirm uses the hold id from the named request directly above it, so send that hold first and wait for 201.
+# Delete src/SeatHold.Api/seathold.db and start the API again for a fresh event of 500 free seats.
 
-### Counts before anyone takes a seat
+### 1. Counts before anyone takes a seat. Expect 200, free 500, held 0, confirmed 0, total 500.
 GET {{SeatHold.Api_HostAddress}}/events/current
 Accept: application/json
 
 ###
 
 # @name holdAda
-# Positive: one person holds the lowest free seat
+### 2. Positive: ada holds the lowest free seat. Expect 201, seatNumber 1, confirmed false.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
@@ -22,10 +22,8 @@ Content-Type: application/json
 
 ###
 
-@adaHoldId = {{holdAda.response.body.$.holdId}}
-
-# Positive: that person confirms the hold
-POST {{SeatHold.Api_HostAddress}}/holds/{{adaHoldId}}/confirm
+### 3. Positive: ada confirms that hold. Expect 200, confirmed true, same seatNumber.
+POST {{SeatHold.Api_HostAddress}}/holds/{{holdAda.response.body.$.holdId}}/confirm
 Content-Type: application/json
 
 {
@@ -34,8 +32,8 @@ Content-Type: application/json
 
 ###
 
-# Positive: confirming again returns the same seat
-POST {{SeatHold.Api_HostAddress}}/holds/{{adaHoldId}}/confirm
+### 4. Positive: confirming again returns the same seat. Expect 200, confirmed true.
+POST {{SeatHold.Api_HostAddress}}/holds/{{holdAda.response.body.$.holdId}}/confirm
 Content-Type: application/json
 
 {
@@ -44,7 +42,7 @@ Content-Type: application/json
 
 ###
 
-# Negative: the same person cannot hold a second seat
+### 5. Negative: ada cannot hold a second seat. Expect 409, code already_seated.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
@@ -54,7 +52,7 @@ Content-Type: application/json
 
 ###
 
-# Negative: a blank person id
+### 6. Negative: a blank person id. Expect 400, code invalid_person.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
@@ -64,16 +62,15 @@ Content-Type: application/json
 
 ###
 
-# Negative: a missing person id
+### 7. Negative: a missing person id. Expect 400, code invalid_person.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
-{
-}
+{}
 
 ###
 
-# Negative: a person id longer than 64 characters
+### 8. Negative: a person id longer than 64 characters. Expect 400, code invalid_person.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
@@ -83,7 +80,7 @@ Content-Type: application/json
 
 ###
 
-# Negative: confirm a hold that does not exist
+### 9. Negative: confirm a hold that does not exist. Expect 404, code not_found.
 POST {{SeatHold.Api_HostAddress}}/holds/00000000-0000-0000-0000-000000000000/confirm
 Content-Type: application/json
 
@@ -94,7 +91,7 @@ Content-Type: application/json
 ###
 
 # @name holdBea
-# Edge: spaces are trimmed, so this person is stored as bea
+### 10. Edge: spaces are trimmed. Expect 201, personId bea, seatNumber 2.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
@@ -104,10 +101,8 @@ Content-Type: application/json
 
 ###
 
-@beaHoldId = {{holdBea.response.body.$.holdId}}
-
-# Edge: confirm with the trimmed id
-POST {{SeatHold.Api_HostAddress}}/holds/{{beaHoldId}}/confirm
+### 11. Edge: confirm with the trimmed id. Send request 10 first. Expect 200, confirmed true.
+POST {{SeatHold.Api_HostAddress}}/holds/{{holdBea.response.body.$.holdId}}/confirm
 Content-Type: application/json
 
 {
@@ -117,7 +112,7 @@ Content-Type: application/json
 ###
 
 # @name holdQuoted
-# Edge: a quote in the person id is stored as data
+### 12. Edge: a quote in the person id is stored as data. Expect 201 and that same personId.
 POST {{SeatHold.Api_HostAddress}}/holds
 Content-Type: application/json
 
@@ -127,10 +122,8 @@ Content-Type: application/json
 
 ###
 
-@quotedHoldId = {{holdQuoted.response.body.$.holdId}}
-
-# Negative: another person cannot confirm that hold
-POST {{SeatHold.Api_HostAddress}}/holds/{{quotedHoldId}}/confirm
+### 13. Negative: another person cannot confirm that hold. Send request 12 first. Expect 409, code not_owner.
+POST {{SeatHold.Api_HostAddress}}/holds/{{holdQuoted.response.body.$.holdId}}/confirm
 Content-Type: application/json
 
 {
@@ -139,6 +132,6 @@ Content-Type: application/json
 
 ###
 
-# Counts after the calls above. Confirmed seats stay confirmed.
+### 14. Counts after the calls above. Expect 200, free 497, held 1, confirmed 2, total 500.
 GET {{SeatHold.Api_HostAddress}}/events/current
 Accept: application/json
