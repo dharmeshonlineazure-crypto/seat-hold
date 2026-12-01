@@ -1,0 +1,9 @@
+bin/
+obj/
+.mcp.json
+.vs/
+*.user
+*.db
+*.db-wal
+*.db-shm
+TestResults/

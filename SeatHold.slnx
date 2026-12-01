@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/SeatHold.Core/SeatHold.Core.csproj" />
+  <Project Path="src/SeatHold.Api/SeatHold.Api.csproj" />
+  <Project Path="tests/SeatHold.Tests/SeatHold.Tests.csproj" />
+</Solution>
